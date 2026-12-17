@@ -258,13 +258,20 @@
         }
         ```
 
-### 3.2. 특정 뉴스 조회 (예시 - 현재 비활성화 상태)
+### 3.2. 관련 뉴스
 
--   **Endpoint**: `GET /api/news/:id`
--   **설명**: 특정 ID를 가진 뉴스 기사의 상세 정보를 조회합니다. (현재 `newsRoutes.js`에서 주석 처리되어 있음. 필요시 활성화 및 상세 명세 작성 필요)
--   **Path Parameters**:
-    -   `id` (integer, required): 조회할 뉴스 기사의 ID.
--   **Responses**:
-    -   **(구현 시 명세 추가)**
+`GET /api/news/:articleId/related`는 인증 없이 호출할 수 있습니다. 기준 기사를 제외하고 벡터가 있는 최신 500건을 비교합니다. 코사인 유사도가 0.7을 초과한 기사를 내림차순으로 최대 5건 반환합니다. 기준 기사나 유효한 벡터가 없으면 HTTP 200과 빈 `relatedNews` 배열을 반환합니다.
 
----
+### 3.3. 북마크
+
+- `POST /api/news/:articleId/bookmark`는 인증된 사용자의 북마크를 토글합니다. 추가하면 201과 `bookmarked: true`, 취소하면 200과 `bookmarked: false`를 반환합니다. 인증이 없으면 401을 반환합니다.
+- `GET /api/users/me/bookmarks`는 자신의 북마크를 조회합니다. 기본값은 1페이지, 페이지당 9건입니다.
+
+### 3.4. 인기 주제와 사용자 설정
+
+- `GET /api/trends/popular`는 순위순으로 최대 5개의 주제를 반환합니다.
+- `GET /api/users/me/recommendations/keywords`는 인증된 사용자의 추천 키워드를 조회합니다.
+- `PUT /api/users/me/profile`은 사용자 이름을 수정합니다.
+- `PUT /api/users/me/password`는 현재 비밀번호와 8자 이상의 새 비밀번호를 받습니다. 현재 비밀번호 불일치는 401, 저장 오류는 500으로 응답합니다.
+
+단건 조회 `GET /api/news/:id`는 현재 제공하지 않습니다.

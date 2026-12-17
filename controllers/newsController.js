@@ -3,7 +3,7 @@
 // 필요한 모든 모델과 Sequelize 관련 모듈을 불러옵니다.
 const { NewsArticle, Summary, Keyword, UserBookmark, sequelize, Sequelize } = require('../models');
 const { Op } = Sequelize;
-const { cosineSimilarity } = require('../utils/vectorUtils');
+const { parseVector, rankRelated } = require('../utils/relatedNews');
 
 /**
  * 뉴스 목록을 조회하는 메인 API 컨트롤러
@@ -118,10 +118,10 @@ const getRelatedNews = async (req, res) => {
             attributes: ['id', 'embeddingVector']
         });
 
-        if (!targetArticle || !targetArticle.embeddingVector) {
+        const targetVector = parseVector(targetArticle?.embeddingVector);
+        if (!targetVector) {
             return res.status(200).json({ success: true, relatedNews: [] });
         }
-        const targetVector = JSON.parse(targetArticle.embeddingVector);
 
         const candidateArticles = await NewsArticle.findAll({
             where: {
@@ -133,23 +133,7 @@ const getRelatedNews = async (req, res) => {
             limit: 500
         });
 
-        const similarities = candidateArticles.map(article => {
-            const candidateVector = JSON.parse(article.embeddingVector);
-            const similarity = cosineSimilarity(targetVector, candidateVector);
-            return {
-                id: article.id,
-                title: article.title,
-                imageUrl: article.imageUrl,
-                sourceName: article.sourceName,
-                originalUrl: article.originalUrl,
-                similarity: similarity
-            };
-        });
-
-        const relatedNews = similarities
-            .filter(item => item.similarity > 0.7)
-            .sort((a, b) => b.similarity - a.similarity)
-            .slice(0, 5);
+        const relatedNews = rankRelated(targetVector, candidateArticles);
 
         res.status(200).json({ success: true, relatedNews });
 

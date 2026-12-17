@@ -3,6 +3,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1. DOM 요소 캐싱
     const API_BASE_URL = 'http://localhost:5001/api';
+    const feedStatus = document.getElementById('feed-status');
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+        ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[ch]);
+    const webUrl = value => /^https?:\/\//i.test(value || '') ? value : '';
     const newsListContainer = document.getElementById('news-list-container');
     const loadMoreBtn = document.getElementById('load-more-btn');
     const searchInput = document.getElementById('search-keyword');
@@ -26,36 +30,45 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderNewsItem(item) {
         const article = document.createElement('article');
         article.className = 'news-item';
-        let imageHTML = `<span class="placeholder-icon">📰</span>`;
-        if (item.imageUrl) {
-            imageHTML = `<img src="${item.imageUrl}" alt="${(item.title || '').substring(0, 50)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'placeholder-icon\\'>📰</span>'; this.remove();">`;
-        }
+        const imageHTML = webUrl(item.imageUrl)
+            ? `<img src="${escapeHTML(item.imageUrl)}" alt="" loading="lazy">` : '';
+        const url = webUrl(item.originalUrl);
         let bookmarkHTML = '';
         if (typeof isLoggedIn === 'function' && isLoggedIn()) {
             const bookmarkedClass = item.isBookmarked ? 'bookmarked' : '';
             const title = item.isBookmarked ? '북마크 취소' : '북마크하기';
             bookmarkHTML = `<button class="bookmark-btn ${bookmarkedClass}" title="${title}" data-id="${item.id}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></button>`;
         }
-        const categoryHTML = item.category ? `<span class="news-category-tag">${item.category}</span>` : '';
-        const keywordsHTML = (item.keywordsForDisplay || []).map(kw => `<span data-keyword="${kw}">#${kw}</span>`).join('');
+        const categoryHTML = item.category ? `<span class="news-category-tag">${escapeHTML(item.category)}</span>` : '';
+        const keywordsHTML = (item.keywordsForDisplay || []).map(kw => `<span data-keyword="${escapeHTML(kw)}">#${escapeHTML(kw)}</span>`).join('');
         const publishedDate = item.publishedDate ? new Date(item.publishedDate).toLocaleDateString() : '날짜 미상';
-        
+
         article.innerHTML = `
             <div class="news-image-container">${bookmarkHTML}${imageHTML}</div>
             ${categoryHTML}
-            <h2>${item.title || '제목 없음'}</h2>
-            <div class="summary-wrapper"><p class="summary">${item.summaryForDisplay || '요약 정보가 없습니다.'}</p></div>
-            <div class="meta"><span class="source">${item.sourceName || '출처 미상'}</span> | <span class="date">${publishedDate}</span></div>
+            <h2>${escapeHTML(item.title || '제목 없음')}</h2>
+            <div class="summary-wrapper"><p class="summary">${escapeHTML(item.summaryForDisplay || '요약 정보가 없습니다.')}</p></div>
+            <div class="meta"><span class="source">${escapeHTML(item.sourceName || '출처 미상')}</span> | <span class="date">${publishedDate}</span></div>
             <div class="keywords">${keywordsHTML}</div>
-            <a href="${item.originalUrl || '#'}" class="original-link" data-id="${item.id}">원문 보기 →</a>
+            <a href="${escapeHTML(url || '#')}" class="original-link" data-id="${item.id}">원문 보기 →</a>
         `;
-        
+
+        article.querySelector('img')?.addEventListener('error', e => e.target.remove());
+        const titleLink = document.createElement('a');
+        titleLink.href = url || '#';
+        const heading = article.querySelector('h2');
+        titleLink.textContent = heading.textContent;
+        titleLink.addEventListener('click', e => {
+            e.preventDefault();
+            if (url) openModalWithArticle(item.id, url);
+        });
+        heading.replaceChildren(titleLink);
         const bookmarkButton = article.querySelector('.bookmark-btn');
         if (bookmarkButton) {
             bookmarkButton.addEventListener('click', (e) => { e.stopPropagation(); toggleBookmark(e.currentTarget.dataset.id, e.currentTarget); });
         }
-        article.querySelector('.original-link').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (item.originalUrl) openModalWithArticle(e.currentTarget.dataset.id, item.originalUrl); });
-        article.querySelectorAll('.keywords span').forEach(span => { span.addEventListener('click', (e) => { e.stopPropagation(); handleKeywordClick(e.currentTarget.dataset.keyword); })});
+        article.querySelector('.original-link').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (url) openModalWithArticle(e.currentTarget.dataset.id, url); });
+        article.querySelectorAll('.keywords span').forEach(span => { enableKeyword(span, span.dataset.keyword)});
 
         return article;
     }
@@ -64,7 +77,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!newsListContainer) return;
         if (isInitialLoad) newsListContainer.innerHTML = '';
         if (!newsArray || newsArray.length === 0) {
-            if (isInitialLoad) newsListContainer.innerHTML = `<p class="empty-message">표시할 뉴스가 없습니다.</p>`;
+            if (isInitialLoad) {
+                const filtered = currentSearchTerm || currentCategory;
+                newsListContainer.innerHTML = filtered
+                    ? '<div class="empty-message">일치하는 기사가 없습니다.<br><button>전체 뉴스 보기</button></div>'
+                    : '<p class="empty-message">아직 수집된 기사가 없습니다. 첫 수집 후 다시 확인해 주세요.</p>';
+                newsListContainer.querySelector('button')?.addEventListener('click', () => {
+                    searchInput.value = '';
+                    categoryButtons[0].click();
+                });
+            }
             if (loadMoreBtn) loadMoreBtn.style.display = 'none';
             return;
         }
@@ -91,10 +113,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const isCurrentlyBookmarked = buttonElement.classList.contains('bookmarked');
         buttonElement.classList.toggle('bookmarked', !isCurrentlyBookmarked);
         try {
-            await fetchAPI(`/news/${newsId}/bookmark`, { method: 'POST' });
+            buttonElement.disabled = true;
+            const data = await fetchAPI(`/news/${newsId}/bookmark`, { method: 'POST' });
+            buttonElement.classList.toggle('bookmarked', data.bookmarked);
+            buttonElement.title = data.bookmarked ? '북마크 취소' : '북마크하기';
+            feedStatus.textContent = data.message;
         } catch (error) {
             console.error('북마크 토글 실패:', error);
-            buttonElement.classList.toggle('bookmarked', isCurrentlyBookmarked); // 오류 시 원복
+            buttonElement.classList.toggle('bookmarked', isCurrentlyBookmarked);
+            feedStatus.textContent = '저장하지 못했습니다. 로그인 상태를 확인해 주세요.';
+        } finally {
+            buttonElement.disabled = false;
         }
     }
 
@@ -102,21 +131,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isLoading) return;
         isLoading = true;
         [currentSearchTerm, currentCategory, currentPage] = [searchTerm.trim(), category, 1];
+        feedStatus.textContent = '뉴스를 불러오는 중입니다.';
         renderSkeletons();
         try {
             const interests = JSON.parse(localStorage.getItem('userInterests') || '[]').join(',');
             const params = new URLSearchParams({ page: currentPage, limit: itemsPerPage, keyword: currentSearchTerm, category: currentCategory, user_interests: interests });
             const data = await fetchAPI(`/news?${params.toString()}`);
+            const label = currentSearchTerm ? '“' + currentSearchTerm + '” 검색 결과' : (currentCategory || '전체 기사');
+            feedStatus.textContent = label + ' · ' + data.totalNews + '건';
             displayNews(data.news || [], true);
             totalPages = data.totalPages || 1;
         } catch (error) {
-            if (newsListContainer) newsListContainer.innerHTML = `<p class="empty-message">오류 발생</p>`;
+            feedStatus.textContent = '뉴스를 불러오지 못했습니다.';
+            newsListContainer.innerHTML = '<div class="empty-message">서버 연결을 확인해 주세요.<br><button>다시 시도</button></div>';
+            newsListContainer.querySelector('button').onclick = () => loadInitialNews(currentSearchTerm, currentCategory);
         } finally {
             isLoading = false;
             updateLoadMoreButtonVisibility();
         }
     }
-    
+
     async function loadMoreNews() {
         if (isLoading || currentPage >= totalPages) return;
         isLoading = true;
@@ -140,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const data = await fetchAPI('/trends/popular');
                 if (data.success) {
-                    popularTopicsList.innerHTML = data.topics.map(topic => `<li><a href="#" data-keyword="${topic}">#${topic}</a></li>`).join('');
+                    popularTopicsList.innerHTML = data.topics.map(topic => `<li><a href="#" data-keyword="${escapeHTML(topic)}">#${escapeHTML(topic)}</a></li>`).join('') || '<li>집계된 토픽이 없습니다.</li>';
                     popularTopicsList.querySelectorAll('a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); handleKeywordClick(e.target.dataset.keyword); }));
                 }
             } catch (error) { console.error("인기 토픽 로드 실패:", error); }
@@ -153,8 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (data.success && data.keywords.length > 0) {
                         data.keywords.forEach(kw => {
                             const span = document.createElement('span');
-                            span.textContent = `#${kw}`;
-                            span.addEventListener('click', () => handleKeywordClick(kw));
+                            span.textContent = `#${escapeHTML(kw)}`;
+                            enableKeyword(span, kw);
                             recommendedKeywordsContainer.appendChild(span);
                         });
                     } else { recommendedKeywordsContainer.innerHTML = `<span class="no-recommendation">관심사를 설정하면<br>키워드를 추천해 드려요!</span>`; }
@@ -169,6 +203,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasContent = newsListContainer && !newsListContainer.querySelector('.empty-message');
         loadMoreBtn.style.display = (currentPage < totalPages && hasContent) ? 'block' : 'none';
     }
+    function enableKeyword(span, keyword) {
+        span.tabIndex = 0;
+        span.setAttribute('role', 'button');
+        span.addEventListener('click', () => handleKeywordClick(keyword));
+        span.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                span.click();
+            }
+        });
+    }
     function handleKeywordClick(keyword) {
         if (!searchInput) return;
         searchInput.value = keyword;
@@ -182,13 +227,23 @@ document.addEventListener('DOMContentLoaded', () => {
         modalIframe.src = 'about:blank';
         modal.style.display = 'block';
         document.body.style.overflow = 'hidden';
+        modal.querySelector('.external-source').href = url;
         modalIframe.src = url;
+        closeModalBtn.focus();
         try {
             const data = await fetchAPI(`/news/${articleId}/related`);
-            if (data.success && data.relatedNews.length > 0) {
+            if (modalIframe.src === new URL(url).href && data.success && data.relatedNews.length > 0) {
                 const container = document.createElement('div');
                 container.className = 'related-news-container';
-                container.innerHTML = `<h4>함께 볼만한 관련 뉴스</h4><ul>${data.relatedNews.map(news => `<li><a href="${news.originalUrl}" data-id="${news.id}"><div class="related-news-img"><img src="${news.imageUrl || ''}" onerror="this.style.display='none'"></div><div class="related-news-info"><h5>${news.title}</h5><span>${news.sourceName}</span></div></a></li>`).join('')}</ul>`;
+                const rows = data.relatedNews.filter(news => webUrl(news.originalUrl)).map(news => {
+                    const image = webUrl(news.imageUrl)
+                        ? `<div class="related-news-img"><img src="${escapeHTML(news.imageUrl)}" alt=""></div>` : '';
+                    return `<li><a href="${escapeHTML(news.originalUrl)}" data-id="${news.id}">${image}
+                        <div class="related-news-info"><h5>${escapeHTML(news.title)}</h5>
+                        <span>${escapeHTML(news.sourceName)}</span></div></a></li>`;
+                });
+                container.innerHTML = `<h4>함께 볼 만한 기사</h4><ul>${rows.join('')}</ul>`;
+                container.querySelectorAll('img').forEach(img => img.onerror = () => img.parentElement.remove());
                 modal.querySelector('.modal-content').appendChild(container);
                 container.querySelectorAll('a').forEach(link => link.addEventListener('click', e => { e.preventDefault(); openModalWithArticle(e.currentTarget.dataset.id, e.currentTarget.href); }));
             }
@@ -197,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeModal() {
         if (!modal) return;
         modal.style.display = 'none';
+        modalIframe.src = 'about:blank';
         document.body.style.overflow = '';
     }
 
@@ -208,7 +264,13 @@ document.addEventListener('DOMContentLoaded', () => {
         loadInsightData();
     }
     categoryButtons.forEach(button => button.addEventListener('click', () => { if (!isLoading) { categoryButtons.forEach(btn => btn.classList.remove('active')); button.classList.add('active'); loadInitialNews(searchInput.value.trim(), button.dataset.category); }}));
-    searchInput.addEventListener('keyup', e => { if (e.key === 'Enter') { const activeBtn = document.querySelector('.category-btn.active'); loadInitialNews(e.target.value.trim(), activeBtn ? activeBtn.dataset.category : ''); }});
+    searchInput.form.addEventListener('submit', e => {
+        e.preventDefault();
+        loadInitialNews(searchInput.value, currentCategory);
+    });
+    searchInput.addEventListener('search', () => {
+        if (!searchInput.value) loadInitialNews('', currentCategory);
+    });
     if (loadMoreBtn) loadMoreBtn.addEventListener('click', loadMoreNews);
     if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
     window.addEventListener('click', e => { if (e.target === modal) closeModal(); });

@@ -10,7 +10,6 @@ const cron = require('node-cron'); //  cron 라이브러리 불러오기
 const db = require('./models');
 
 // --- 서비스 및 컨트롤러 로직을 이 파일에 직접 포함 ---
-// (원래는 별도 파일로 분리하는 것이 좋지만, 요청에 따라 여기에 통합)
 
 // trendingService.js의 내용
 const { Keyword, TrendingTopic, sequelize } = require('./models');
@@ -103,12 +102,14 @@ app.get('/api/trends/popular', async (req, res) => {
 db.sequelize.sync({ force: false })
   .then(() => {
     console.log('데이터베이스 연결 및 동기화 성공.');
+    if (process.env.DISABLE_SCHEDULER !== 'true') require('./scheduler');
     // 서버 리스닝을 DB 연결 성공 후에 시작하는 것이 더 안정적입니다.
-    app.listen(PORT, () => {
+    app.listen(PORT, process.env.HOST, () => {
         console.log(`서버가 http://localhost:${PORT} 에서 실행 중입니다.`);
 
         // --- 스케줄러 시작 ---
         // 서버가 완전히 준비된 후에 스케줄러를 등록하고 실행합니다.
+        if (process.env.DISABLE_SCHEDULER === 'true') return;
         console.log('[Init] 서버 시작 시 인기 토픽 계산을 1회 실행합니다.');
         calculateAndStoreTrendingTopics(); // 서버 시작 시 즉시 1회 실행
 

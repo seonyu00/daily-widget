@@ -2,7 +2,7 @@
 const cron = require('node-cron');
 const { fetchAndSaveFromRss } = require('./services/newsFetcherService'); // 경로 확인
 const { processUnprocessedArticles } = require('./services/aiProcessorService'); // 경로 확인
-// const { clearOldNews } = require('./scripts/clearNews'); // clearNews.js도 함수형으로 만들고 export 가정
+
 
 console.log('Cron 스케줄러 시작됨.');
 
@@ -14,7 +14,7 @@ const yonhapRSSGeneral = 'https://www.yna.co.kr/rss/news.xml';
 cron.schedule('0 * * * *', async () => { // 매 시간 0분에 실행 ('분 시 일 월 요일')
     console.log(`[${new Date().toLocaleString()}] 뉴스 수집 작업 시작...`);
     try {
-        await fetchAndSaveFromRss(yonhapRSSGeneral, '연합뉴스TV'); // sourceName은 적절히 지정
+        await fetchAndSaveFromRss(yonhapRSSGeneral, '연합뉴스TV');
         console.log(`[${new Date().toLocaleString()}] 뉴스 수집 작업 완료.`);
     } catch (error) {
         console.error(`[${new Date().toLocaleString()}] 뉴스 수집 작업 중 오류:`, error);

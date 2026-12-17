@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const metaElement = document.createElement('div');
         metaElement.className = 'meta';
         const publishedDate = item.publishedDate ? new Date(item.publishedDate).toLocaleDateString() : '날짜 미상';
-        metaElement.innerHTML = `<span class="source">${item.sourceName || '출처 미상'}</span> | <span class="date">${publishedDate}</span>`;
+        metaElement.textContent = `${item.sourceName || '출처 미상'} | ${publishedDate}`;
         article.appendChild(metaElement);
 
         const keywordsContainer = document.createElement('div');
@@ -98,7 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
         article.appendChild(keywordsContainer);
 
         const linkElement = document.createElement('a');
-        linkElement.href = item.originalUrl || "#";
+        if (!/^https?:\/\//i.test(item.originalUrl)) return article;
+        linkElement.href = item.originalUrl;
         linkElement.className = 'original-link';
         linkElement.textContent = '원문 보기 →';
         linkElement.addEventListener('click', (e) => {
@@ -191,7 +192,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModalWithArticle(url) {
         if (!modal || !modalIframe) return;
         modalIframe.src = 'about:blank';
-        setTimeout(() => { modalIframe.src = url; modal.style.display = 'block'; document.body.style.overflow = 'hidden'; }, 50);
+        modal.querySelector('.external-source').href = url;
+        modalIframe.src = url;
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        closeModalBtn.focus();
     }
     
     function closeModal() {

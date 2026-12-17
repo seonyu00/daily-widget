@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Widget · 샘플 기사</title>
+<style>body{color:#19243b;max-width:36rem;margin:8% auto;padding:6%;font:17px/1.8 system-ui;word-break:keep-all}b{color:#4947c3}h1{font-size:clamp(25px,4vw,38px);line-height:1.35}</style>
+<b>Daily Widget · 가상 기사</b><h1></h1><p></p>
+<script>
+async function showArticle() {
+    const rows = await fetch('sample.json').then(res=>res.json());
+    const row = rows[Number(location.hash.slice(1))];
+    if (!row) return;
+    document.querySelector('h1').textContent = row[1];
+    document.querySelector('p').textContent = row[2];
+}
+window.addEventListener('hashchange', showArticle);
+showArticle();
+</script></html>

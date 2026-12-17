@@ -133,8 +133,8 @@ const updateUserProfile = async (req, res) => {
 const updateUserPassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
-        if (!currentPassword || !newPassword || newPassword.length < 6) { // 비밀번호 길이 정책에 맞게 조절
-            return res.status(400).json({ success: false, message: '입력값을 확인해주세요. 새 비밀번호는 6자 이상이어야 합니다.' });
+        if (!currentPassword || !newPassword || newPassword.length < 8) { // 비밀번호 길이 정책에 맞게 조절
+            return res.status(400).json({ success: false, message: '입력값을 확인해주세요. 새 비밀번호는 8자 이상이어야 합니다.' });
         }
 
         const user = req.user; // authMiddleware가 찾아준 사용자 객체
@@ -155,7 +155,7 @@ const updateUserPassword = async (req, res) => {
 // 6. 내 관심사 가져오기
 const getUserInterests = async (req, res) => {
     try {
-        // ★★★ 수정된 부분 ★★★
+        // 수정된 부분
         // req.user.interests가 문자열일 수 있으므로, 안전하게 파싱하는 헬퍼 함수를 사용합니다.
         const userInterests = parseUserInterests(req.user.interests);
 
