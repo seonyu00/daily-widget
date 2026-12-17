@@ -1,0 +1,76 @@
+*{box-sizing:border-box}
+body{margin:0;color:#16213a;background:#f7f8fc;font:16px/1.55 "Malgun Gothic",sans-serif;word-break:keep-all}
+.wrap{width:min(1140px,92%);margin:auto}
+header{background:white;border-bottom:1px solid #e4e7f1}
+.bar,nav,strong,label,.heading,.meta{display:flex;align-items:center}
+.bar{gap:5%;height:82px}
+strong{font:800 25px Arial;letter-spacing:-1.2px;gap:11px}
+i{width:29px;height:29px;background:conic-gradient(#8c94ff 25%,#4649e9 0 50%,#797cff 0 75%,#4649e9 0);border-radius:8px;transform:rotate(-10deg)}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}
+button{cursor:pointer;font-weight:700}
+nav{gap:24px;color:#606a80}
+nav span,nav [aria-pressed=true],#prefs,#reset{color:#4446ce}
+label{background:#f3f5fa;border-radius:12px;padding:12px 16px;margin-left:auto;gap:10px;color:#536078}
+input{min-width:0;font-size:15px;width:230px}
+svg:not(.art){width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+#filters,.topics{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0}
+#filters button,.topics button{border-radius:24px;padding:9px 17px;font-size:14px;color:#536078;background:white;border:1px solid #e1e5ef}
+:is(#filters,.topics) [aria-pressed=true],#apply{background:#393ed3;color:white;border-color:#393ed3}
+article{background:white;border-radius:20px;overflow:hidden;position:relative;box-shadow:0 3px 16px #1c295509;border:1px solid #e7eaf2;transition:transform .18s}
+article:hover{transform:translateY(-3px)}
+h2 button:focus-visible:after{outline:3px solid #7885ff;outline-offset:-4px;border-radius:20px}
+.art{display:block;width:100%}
+.copy{padding:22px 24px 26px;color:#657087;font-size:14px}
+small{color:#464ac8;font-weight:bold;font-size:14px}
+h2{margin:10px 0 18px;color:#15213b;letter-spacing:-.8px;font-size:21px;line-height:1.45}
+h2 button{text-align:left;letter-spacing:inherit}
+h2 button:after{content:"";position:absolute;inset:0}
+.save{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fffffff2;color:#293456}
+article .save{position:absolute;top:16px;right:16px}
+.save[aria-pressed=true] svg{fill:#4249eb;color:#4249eb}
+#hero article{background:#141944;border:0;display:flex;align-items:center}
+#hero .art{position:absolute;right:0;width:56%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 29%)}
+#hero .copy{padding:46px 4.5%;width:61%;color:#d6dcff;font-size:16px}
+#hero h2{color:white;font-size:clamp(26px,3vw,39px);letter-spacing:-1.7px;margin:15px 0 10px}
+#hero small{color:#bfc7ff}
+#hero p{max-width:85%;margin:0 0 26px;line-height:1.8}
+b,#apply{display:inline-block;background:white;color:#232961;border-radius:11px;padding:12px 21px;font-size:15px}
+.heading,.meta{justify-content:space-between}
+.heading{margin:36px 0 18px}
+h1{font-size:23px;letter-spacing:-1px;margin:0}
+#prefs{font-size:14px}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.empty,footer{text-align:center;padding:64px 0;color:#606b81;grid-column:1/-1}
+footer{font-size:14px}
+dialog{width:min(530px,94%);border:none;border-radius:22px;padding:34px;color:inherit}
+dialog::backdrop{background:#10193596}
+form button{float:right;font-size:28px;line-height:1;width:36px}
+dialog p,.meta{color:#52607a;line-height:1.85}
+h3{margin:24px 0 4px}
+.related{display:block;text-align:left;width:100%;border-top:1px solid #e4e7f1;padding:14px 0;margin-top:8px}
+#apply{width:100%;background:#393ed3;color:white}
+[role=status]:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#171c42;color:white;padding:12px 20px;border-radius:12px;width:max-content;max-width:92%}
+@media(max-width:920px){
+section{grid-template-columns:repeat(2,1fr)}
+.bar{gap:18px}input{width:162px}
+#hero .art{width:48%}
+}
+@media(max-width:740px){
+.bar{height:auto;flex-wrap:wrap;padding:18px 0;justify-content:space-between;gap:14px}
+strong{font-size:19px;gap:7px}i{width:22px;height:22px}
+nav{font-size:14px;gap:12px}
+label,input{width:100%}
+#filters{margin:16px 0;gap:6px}
+#filters button{padding:8px 12px;font-size:13px}
+#hero article{display:block}
+#hero .art{position:static;width:100%;height:auto;mask-image:linear-gradient(#000 76%,transparent)}
+#hero .copy{width:100%;padding:0 22px 24px;font-size:14px}
+#hero p{max-width:none;margin-bottom:15px}
+#hero h2{font-size:24px;margin:9px 0}
+h1{font-size:19px}
+.heading{margin:26px 0 14px}
+dialog{padding:24px}
+}
+@media(max-width:580px){section{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){article:hover{transform:none}}
+.art{pointer-events:none} #hero article{isolation:isolate} #hero .art{z-index:-1}

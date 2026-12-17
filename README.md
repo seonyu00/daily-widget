@@ -4,7 +4,13 @@
 
 RSS에서 기사를 수집하고 본문을 요약합니다. 사용자가 기사를 선택하면 저장된 임베딩을 비교해 관련 기사를 제안합니다. 로그인하면 관심사를 설정하고 나중에 읽을 기사를 저장할 수 있습니다.
 
-[추천 데모](#추천-데모) · [API 명세](api_specification.md) · [추천 코드](utils/relatedNews.js) · [테스트](tests) · [CI](.github/workflows/test.yml)
+**[로그인 없이 공개 데모 체험하기 →](https://seonyu00.github.io/daily-widget/)**
+
+관심 키워드에서 **풍력**을 선택해 첫 기사가 바뀌는지 확인해 보세요. 기사를 열어 관련 기사로 이동하고 북마크를 누르면 보관함에서 다시 읽을 수 있습니다.
+
+공개 데모는 가상 기사 12편과 예시 벡터를 사용합니다. [빌드 스크립트](scripts/buildDemo.js)가 서버의 추천 함수로 관련 기사를 미리 계산하므로 RSS나 Gemini를 호출하지 않습니다. 관심 키워드와 보관함은 현재 브라우저에만 저장됩니다.
+
+[로컬 추천 데모](#추천-데모) · [API 명세](api_specification.md) · [추천 코드](utils/relatedNews.js) · [테스트](tests) · [CI](.github/workflows/test.yml)
 
 ## 프로젝트와 역할
 
